@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "choicervoicer-model-gateway",
+  "main": "cloudflare-worker.mjs",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "ALLOWED_SOURCE_IPS": "31.177.109.84,2a06:dd00:1:4::4d9"
+  },
+  "ai": {
+    "binding": "AI"
+  }
+}

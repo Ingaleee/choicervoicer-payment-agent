@@ -5,3 +5,7 @@
 *.db*
 appsettings.Local.json
 .env
+.env.*
+.dev.vars*
+.wrangler/
+node_modules/
