@@ -52,6 +52,15 @@ public sealed class RecoveryFlowTests : IAsyncLifetime
         Assert.Contains("get_payment", upstream.ToolCalls);
         Assert.Equal(2, upstream.ModelInputs.Count);
         Assert.All(upstream.ModelInputs, body => Assert.DoesNotContain("customer-payment", body));
+        Assert.All(upstream.ModelInputs, body =>
+        {
+            using var request = JsonDocument.Parse(body);
+            Assert.Equal("none", request.RootElement.GetProperty("reasoning_effort").GetString());
+            var hasLimit = request.RootElement.TryGetProperty("max_completion_tokens", out var limit) ||
+                request.RootElement.TryGetProperty("max_tokens", out limit);
+            Assert.True(hasLimit);
+            Assert.Equal(1200, limit.GetInt32());
+        });
 
         var row = cases.Single(item => item.GetProperty("payment").GetProperty("id").GetString() == "payment-1");
         var id = row.GetProperty("id").GetGuid();
@@ -223,8 +232,56 @@ public sealed class RecoveryFlowTests : IAsyncLifetime
         Assert.Empty(upstream.Messages);
     }
 
-    private Task<HttpResponseMessage> ScanAsync() =>
-        client.PostAsJsonAsync("/api/scan", new { since = DateTimeOffset.UtcNow.AddDays(-1) });
+    [Fact]
+    public async Task Discovery_saves_the_batch_without_waiting_for_a_model_and_analysis_resumes_by_id()
+    {
+        for (var index = 0; index < 20; index++)
+        {
+            upstream.AddOrder("batch-" + index);
+        }
+
+        using var scan = await client.PostAsJsonAsync("/api/scan", new { since = DateTimeOffset.UtcNow.AddDays(-1) });
+        scan.EnsureSuccessStatusCode();
+        Assert.Equal(20, (await scan.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("created").GetInt32());
+        Assert.Empty(upstream.ModelInputs);
+        var cases = await CasesAsync();
+        Assert.Equal(20, cases.Length);
+        Assert.All(cases, row => Assert.Equal("awaiting_analysis", row.GetProperty("reason").GetString()));
+
+        using var analyzed = await client.PostAsJsonAsync("/api/cases/" + cases[0].GetProperty("id").GetGuid() + "/analyze", new { });
+        analyzed.EnsureSuccessStatusCode();
+        Assert.Equal("AwaitingApproval", (await analyzed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("state").GetString());
+        Assert.Single(upstream.ModelInputs);
+        Assert.Empty(upstream.Messages);
+    }
+
+    private async Task<HttpResponseMessage> ScanAsync()
+    {
+        var scan = await client.PostAsJsonAsync("/api/scan", new { since = DateTimeOffset.UtcNow.AddDays(-1) });
+        if (!scan.IsSuccessStatusCode)
+        {
+            return scan;
+        }
+
+        foreach (var row in await CasesAsync())
+        {
+            if (row.GetProperty("reason").GetString() != "awaiting_analysis")
+            {
+                continue;
+            }
+
+            var analyzed = await client.PostAsJsonAsync("/api/cases/" + row.GetProperty("id").GetGuid() + "/analyze", new { });
+            if (!analyzed.IsSuccessStatusCode)
+            {
+                scan.Dispose();
+                return analyzed;
+            }
+
+            analyzed.Dispose();
+        }
+
+        return scan;
+    }
 
     private async Task<JsonElement[]> CasesAsync() =>
         await client.GetFromJsonAsync<JsonElement[]>("/api/cases") ?? [];

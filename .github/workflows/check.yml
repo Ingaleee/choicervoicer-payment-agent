@@ -14,3 +14,4 @@ jobs:
       - run: dotnet build --no-restore
       - run: dotnet test --no-build
       - run: dotnet format PaymentRecovery.sln whitespace --no-restore --verify-no-changes
+      - run: docker build --tag payment-recovery:verify .

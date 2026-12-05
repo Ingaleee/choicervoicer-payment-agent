@@ -5,15 +5,25 @@ export class PaymentRecoveryWidget extends HTMLElement {
   #status;
   #list;
   #connection;
+  #adapter;
+  #busy = false;
 
-  configure({ baseUrl, token }) {
+  configure({ baseUrl, token, request }) {
     this.#connection?.abort();
     this.#connection = new AbortController();
-    this.#baseUrl = new URL(baseUrl);
+    this.#baseUrl = new URL(baseUrl || location.origin);
     this.#token = token;
+    this.#adapter = request;
     this.#offset = 0;
+    this.#busy = false;
     this.#render();
     void this.#run(() => this.#load());
+  }
+
+  disconnectedCallback() {
+    this.#connection?.abort();
+    this.#token = undefined;
+    this.#adapter = undefined;
   }
 
   #render() {
@@ -44,11 +54,17 @@ export class PaymentRecoveryWidget extends HTMLElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
+    button.disabled = this.#busy;
     button.addEventListener('click', () => void this.#run(action));
     return button;
   }
 
   async #run(action) {
+    if (this.#busy) {
+      return;
+    }
+
+    this.#busy = true;
     const connection = this.#connection;
     this.querySelectorAll('button').forEach(button => { button.disabled = true; });
     this.#status.textContent = 'Проверяем данные…';
@@ -63,12 +79,17 @@ export class PaymentRecoveryWidget extends HTMLElement {
       }
     } finally {
       if (connection === this.#connection) {
+        this.#busy = false;
         this.querySelectorAll('button').forEach(button => { button.disabled = false; });
       }
     }
   }
 
   async #request(path, body) {
+    if (this.#adapter) {
+      return this.#adapter(path, body, this.#connection.signal);
+    }
+
     const response = await fetch(new URL(path, this.#baseUrl), {
       method: body === undefined ? 'GET' : 'POST',
       headers: {
@@ -92,6 +113,17 @@ export class PaymentRecoveryWidget extends HTMLElement {
   async #scan() {
     await this.#request('/api/scan', { since: new Date(Date.now() - 86400000).toISOString() });
     this.#offset = 0;
+    const pending = (await this.#load()).filter(item => item.state === 'NeedsReview' && item.reason === 'awaiting_analysis');
+    for (const [index, item] of pending.entries()) {
+      this.#status.textContent = 'Разбираем покупку ' + (index + 1) + ' из ' + pending.length;
+      try {
+        await this.#request('/api/cases/' + item.id + '/analyze', {});
+      } catch (error) {
+        await this.#load();
+        throw new Error('Разбор остановлен. Покупки сохранены, его можно продолжить. ' + error.message);
+      }
+    }
+
     await this.#load();
   }
 
@@ -104,6 +136,7 @@ export class PaymentRecoveryWidget extends HTMLElement {
     for (const item of cases) {
       this.#list.append(this.#card(item));
     }
+    return cases;
   }
 
   #card(item) {
@@ -119,7 +152,7 @@ export class PaymentRecoveryWidget extends HTMLElement {
     const card = document.createElement('article');
     card.className = 'case-card';
     const title = document.createElement('h2');
-    title.textContent = item.order?.product || 'Платёж без найденного заказа';
+    title.textContent = item.order?.product || (item.reason === 'order_not_found' ? 'Заказ не найден' : 'Платёж требует разбора');
     const state = document.createElement('p');
     state.className = 'state';
     state.textContent = labels[item.state] || item.state;
@@ -185,4 +218,6 @@ export class PaymentRecoveryWidget extends HTMLElement {
   }
 }
 
-customElements.define('payment-recovery-widget', PaymentRecoveryWidget);
+if (!customElements.get('payment-recovery-widget')) {
+  customElements.define('payment-recovery-widget', PaymentRecoveryWidget);
+}

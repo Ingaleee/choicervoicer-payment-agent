@@ -1,0 +1,11 @@
+.git
+.github
+.probe
+.data
+**/bin
+**/obj
+**/appsettings.Local.json
+**/*.db*
+.env*
+tests
+docs

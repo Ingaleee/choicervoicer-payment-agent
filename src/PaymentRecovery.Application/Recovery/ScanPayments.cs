@@ -3,7 +3,7 @@ using PaymentRecovery.Domain.Recovery;
 
 namespace PaymentRecovery.Application.Recovery;
 
-public sealed class ScanPayments(IPaymentReader payments, IRecoveryCaseStore cases, AnalyzeCase analyze, TimeProvider time)
+public sealed class ScanPayments(IPaymentReader payments, IRecoveryCaseStore cases, TimeProvider time)
 {
     public async Task<int> RunAsync(DateTimeOffset since, CancellationToken cancellationToken)
     {
@@ -25,14 +25,13 @@ public sealed class ScanPayments(IPaymentReader payments, IRecoveryCaseStore cas
 
             var recoveryCase = RecoveryCase.Create(payment, time.GetUtcNow());
 
-            // Persist before external calls, so an interrupted analysis can be resumed by ID.
+            // Discovery is independent of model latency. Analyze each saved case in a separate request.
             if (!await cases.InsertAsync(recoveryCase, cancellationToken))
             {
                 continue;
             }
 
             created++;
-            await analyze.RunAsync(recoveryCase.Id, cancellationToken);
         }
 
         return created;
