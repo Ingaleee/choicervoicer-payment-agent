@@ -1,34 +1,214 @@
-:root {
-  color-scheme: dark;
-  font: 16px/1.5 system-ui, sans-serif;
-  background: #121318;
-  color: #f0f0f5;
+/* Shared by the standalone operator page and the authenticated admin embed. */
+payment-recovery-widget {
+  --recovery-bg: #17151d;
+  --recovery-panel: #1c1922;
+  --recovery-raised: #24202a;
+  --recovery-border: #39323f;
+  --recovery-text: #f5eff3;
+  --recovery-secondary: #beb4c2;
+  --recovery-muted: #918797;
+  --recovery-accent: #f3a5bf;
+  --recovery-green: #94d1b6;
+  display: block;
+  container-type: inline-size;
+  color: var(--recovery-text);
+  font: inherit;
+  text-align: left;
+  min-width: 0;
+  -webkit-font-smoothing: antialiased;
 }
-* { box-sizing: border-box; }
-body { margin: 0; }
-.workspace { width: min(1100px, calc(100% - 40px)); margin: 40px auto; }
-.brand { color: #fc7b9e; font-weight: 750; }
-h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.15; }
-header > p:last-child { color: #b9bdca; }
-form { margin-block: 28px; }
-label { display: block; margin-bottom: 8px; }
-.connection-controls { display: flex; gap: 12px; flex-wrap: wrap; }
-input, button, a { font: inherit; }
-input { background: #20232d; color: inherit; border: 1px solid #656d81; border-radius: 8px; padding: 10px; min-height: 44px; }
-button { background: #f4b6c7; color: #24121b; border: 0; border-radius: 8px; padding: 10px 16px; min-height: 44px; cursor: pointer; font-weight: 650; }
-button:disabled { opacity: .5; cursor: wait; }
-:focus-visible { outline: 3px solid #98b9ff; outline-offset: 3px; }
-.toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-block: 20px; }
-.notice { color: #b9bdca; }
-.case-list { display: grid; gap: 14px; }
-.case-card { border: 1px solid #3e4354; background: #1c1f28; border-radius: 12px; padding: 20px; }
-.case-card h2 { font-size: 1.2rem; margin: 0 0 8px; }
-.case-card p { margin: 6px 0; overflow-wrap: anywhere; }
-.case-card blockquote { border-left: 3px solid #fc7b9e; margin: 16px 0; padding-left: 14px; white-space: pre-wrap; }
-.case-card .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
-.state { color: #f4b6c7; }
-@media (max-width: 500px) {
-  .workspace { width: calc(100% - 28px); margin-block: 24px; }
-  .connection-controls input { width: 100%; }
-  .case-card { padding: 14px; }
+payment-recovery-widget *, payment-recovery-widget *::before, payment-recovery-widget *::after { box-sizing: border-box; }
+payment-recovery-widget [hidden] { display: none !important; }
+payment-recovery-widget svg { display: inline-block; width: 18px; height: 18px; flex: 0 0 auto; vertical-align: middle; }
+payment-recovery-widget button, payment-recovery-widget input { font: inherit; color: inherit; }
+payment-recovery-widget button { cursor: pointer; }
+payment-recovery-widget button:disabled { cursor: wait; opacity: .48; }
+payment-recovery-widget :focus-visible { outline: 2px solid var(--recovery-accent); outline-offset: 4px; }
+payment-recovery-widget h2, payment-recovery-widget h3, payment-recovery-widget h4, payment-recovery-widget p { margin: 0; }
+payment-recovery-widget .recovery-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding: 6px 0 20px; }
+payment-recovery-widget .recovery-eyebrow { display: flex; align-items: center; gap: 8px; color: var(--recovery-accent); font-size: 10px; letter-spacing: .12em; font-weight: 700; margin-bottom: 12px; }
+payment-recovery-widget .recovery-eyebrow svg { width: 15px; height: 15px; }
+payment-recovery-widget .recovery-heading h2 { font-size: clamp(26px, 3cqi, 36px); letter-spacing: -.035em; line-height: 1.17; max-width: 660px; font-weight: 650; text-wrap: balance; }
+payment-recovery-widget .recovery-description { color: var(--recovery-secondary); font-size: 14px; line-height: 1.6; max-width: 600px; margin-top: 12px; }
+payment-recovery-widget .recovery-heading-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+payment-recovery-widget .recovery-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; min-height: 44px; border: 1px solid #514252; border-radius: 10px; background: #302632; color: var(--recovery-text); font-size: 13px; font-weight: 600; line-height: 1.4; text-decoration: none; transition: background 150ms, border-color 150ms, transform 150ms; }
+payment-recovery-widget .recovery-button:not(:disabled):hover { background: #3c2d3b; border-color: #8e5c77; }
+payment-recovery-widget .recovery-button:not(:disabled):active { transform: translateY(1px); }
+payment-recovery-widget .recovery-button-primary { color: #fff4f8; background: #b82b5b; border-color: #d44977; box-shadow: 0 3px 12px #9c1e471a; }
+payment-recovery-widget .recovery-button-primary:not(:disabled):hover { background: #ce366b; border-color: #ef80a3; }
+payment-recovery-widget .recovery-button-quiet { background: transparent; border-color: var(--recovery-border); color: #d5cbd8; }
+payment-recovery-widget .recovery-button-text { min-height: 36px; padding: 6px 8px; background: transparent; border-color: transparent; color: var(--recovery-secondary); font-size: 12px; }
+payment-recovery-widget .recovery-update { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--recovery-secondary); font-size: 12px; margin-bottom: 24px; }
+payment-recovery-widget .recovery-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--recovery-green); }
+payment-recovery-widget[aria-busy="true"] .recovery-status-dot { background: #dfb77c; }
+payment-recovery-widget .recovery-scope { margin-left: auto; color: var(--recovery-muted); }
+payment-recovery-widget .recovery-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+payment-recovery-widget .recovery-metric { position: relative; display: grid; gap: 14px; padding: 17px 18px; border: 1px solid var(--recovery-border); border-radius: 13px; background: linear-gradient(135deg, #25202c, #1d1922); text-align: left; overflow: hidden; transition: border-color 150ms, background 150ms; }
+payment-recovery-widget .recovery-metric::before { position: absolute; content: ''; top: 16px; bottom: 16px; left: 0; width: 2px; background: var(--recovery-accent); opacity: 0; transition: opacity 150ms; }
+payment-recovery-widget .recovery-metric:hover, payment-recovery-widget .recovery-metric[aria-pressed="true"] { border-color: #80536c; background: #2b202d; }
+payment-recovery-widget .recovery-metric[aria-pressed="true"]::before { opacity: 1; }
+payment-recovery-widget .recovery-metric-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; color: var(--recovery-secondary); font-size: 12px; }
+payment-recovery-widget .recovery-metric-top svg { color: var(--recovery-accent); width: 17px; height: 17px; }
+payment-recovery-widget .recovery-metric[data-group="closed"] svg { color: var(--recovery-green); }
+payment-recovery-widget .recovery-metric[data-group="review"] svg { color: #e4bf8e; }
+payment-recovery-widget .recovery-metric[data-group="ready"] svg { color: #a4bde9; }
+payment-recovery-widget .recovery-metric strong { color: var(--recovery-text); font-size: 31px; line-height: 1; font-weight: 550; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+payment-recovery-widget .recovery-summary-caption { font-size: 11px; color: var(--recovery-muted); margin: 10px 0 24px; }
+payment-recovery-widget .recovery-board { display: grid; grid-template-columns: minmax(280px, .88fr) minmax(0, 1.12fr); gap: 18px; align-items: start; }
+payment-recovery-widget .recovery-queue, payment-recovery-widget .recovery-detail { background: var(--recovery-panel); border: 1px solid var(--recovery-border); border-radius: 15px; min-width: 0; overflow: hidden; }
+payment-recovery-widget .recovery-queue-header { padding: 20px 18px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+payment-recovery-widget .recovery-queue-header h3 { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+payment-recovery-widget .recovery-count { background: #332935; border-radius: 6px; color: #d7bccf; padding: 2px 6px; font-size: 11px; font-weight: 500; }
+payment-recovery-widget .recovery-subtle { color: var(--recovery-muted); font-size: 11px; line-height: 1.6; }
+payment-recovery-widget .recovery-search { display: flex; align-items: center; gap: 10px; margin: 0 16px 16px; padding: 0 12px; color: #9c8fa4; border: 1px solid #463a4c; border-radius: 9px; background: #17141c; }
+payment-recovery-widget .recovery-search:focus-within { border-color: #d281a2; box-shadow: 0 0 0 2px #e19bb213; }
+payment-recovery-widget .recovery-search input { width: 100%; min-width: 0; min-height: 43px; padding: 9px 0; border: 0; background: transparent; outline: 0; color: var(--recovery-text); font-size: 13px; }
+payment-recovery-widget input::placeholder { color: var(--recovery-muted); opacity: 1; }
+payment-recovery-widget .recovery-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 17px; border-bottom: 1px solid var(--recovery-border); }
+payment-recovery-widget .recovery-filter { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 5px 9px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #b2a6ba; font-size: 11px; line-height: 1.4; transition: background 150ms, color 150ms; }
+payment-recovery-widget .recovery-filter:hover { color: #f4e4ef; background: #302635; }
+payment-recovery-widget .recovery-filter[aria-pressed="true"] { background: #4b293d; border-color: #74425c; color: #ffc5d8; }
+payment-recovery-widget .recovery-filter-count { opacity: .7; font-variant-numeric: tabular-nums; }
+payment-recovery-widget .recovery-case-list { padding: 8px; display: grid; gap: 4px; max-height: 650px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #665066 transparent; }
+payment-recovery-widget .recovery-case { display: grid; gap: 11px; width: 100%; text-align: left; padding: 16px 12px; background: transparent; border: 1px solid transparent; border-radius: 9px; color: var(--recovery-text); transition: background 150ms, border-color 150ms; }
+payment-recovery-widget .recovery-case:hover { background: #28212f; }
+payment-recovery-widget .recovery-case[aria-current="true"] { border-color: #8e4c6a; background: linear-gradient(115deg, #392332, #28202e); box-shadow: inset 2px 0 #ed92b4; }
+payment-recovery-widget .recovery-case-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+payment-recovery-widget .recovery-case-top strong { font-size: 13px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+payment-recovery-widget .recovery-case-amount { font-size: 13px; color: #f6edf3; font-weight: 600; white-space: nowrap; }
+payment-recovery-widget .recovery-case-meta { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+payment-recovery-widget .recovery-case-meta > span:last-child { font-size: 10px; color: var(--recovery-muted); }
+payment-recovery-widget .recovery-case-bottom { display: flex; align-items: center; gap: 10px; color: #a99bae; font-size: 11px; }
+payment-recovery-widget .recovery-case-bottom > span:nth-child(2) { margin-left: auto; font-family: ui-monospace, monospace; font-size: 10px; opacity: .8; }
+payment-recovery-widget .recovery-case-bottom svg { width: 14px; height: 14px; color: #df9bbb; }
+payment-recovery-widget .recovery-badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 6px; font-size: 10px; font-weight: 550; line-height: 1.5; padding: 3px 6px; max-width: 100%; }
+payment-recovery-widget .recovery-badge svg { width: 12px; height: 12px; }
+payment-recovery-widget .recovery-tone-rose { color: #ffc1d5; background: #eb639c1a; }
+payment-recovery-widget .recovery-tone-amber { color: #e7c08c; background: #d5a25917; }
+payment-recovery-widget .recovery-tone-green { color: #a3d8c0; background: #85c6a817; }
+payment-recovery-widget .recovery-tone-blue { color: #acc8ed; background: #7aa7dc17; }
+payment-recovery-widget .recovery-tone-muted { color: #b5aabf; background: #b9a9bf0e; }
+payment-recovery-widget .recovery-pagination { padding: 12px 14px; border-top: 1px solid var(--recovery-border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+payment-recovery-widget .recovery-pagination > span { font-size: 11px; color: var(--recovery-muted); }
+payment-recovery-widget .recovery-pagination .recovery-button { padding: 6px 8px; min-height: 36px; font-size: 11px; }
+payment-recovery-widget .recovery-pagination svg { width: 14px; height: 14px; }
+payment-recovery-widget .recovery-detail { position: sticky; top: 88px; scroll-margin-top: 100px; display: flex; flex-direction: column; max-height: calc(100dvh - 112px); }
+payment-recovery-widget .recovery-detail:focus { outline: 0; }
+payment-recovery-widget .recovery-detail:focus-visible { outline: 2px solid var(--recovery-accent); }
+payment-recovery-widget .recovery-detail-header { padding: 22px 22px 20px; background: linear-gradient(125deg, #2c2130, #211b28); border-bottom: 1px solid var(--recovery-border); }
+payment-recovery-widget .recovery-detail-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 17px; }
+payment-recovery-widget .recovery-detail-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+payment-recovery-widget .recovery-detail-title h3 { font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.025em; overflow-wrap: anywhere; }
+payment-recovery-widget .recovery-detail-amount { font-size: 22px; line-height: 1.3; font-weight: 550; white-space: nowrap; letter-spacing: -.02em; }
+payment-recovery-widget .recovery-facts { margin: 0; padding: 15px 22px; display: grid; grid-template-columns: 1.3fr .75fr 1fr; gap: 12px; border-bottom: 1px solid var(--recovery-border); background: #19161f; }
+payment-recovery-widget .recovery-facts dt { color: var(--recovery-muted); font-size: 10px; margin-bottom: 5px; }
+payment-recovery-widget .recovery-facts dd { margin: 0; font-size: 11px; line-height: 1.5; color: #ded1e0; }
+payment-recovery-widget .recovery-detail-body { padding: 22px; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #665066 transparent; }
+payment-recovery-widget .recovery-detail-header, payment-recovery-widget .recovery-facts, payment-recovery-widget .recovery-action { flex-shrink: 0; }
+payment-recovery-widget .recovery-filter-context { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; background: #45301f44; border-bottom: 1px solid #715431; color: #e2bc91; font-size: 11px; line-height: 1.5; flex-shrink: 0; }
+payment-recovery-widget h4 { color: #e4d8e8; font-size: 13px; line-height: 1.5; font-weight: 600; }
+payment-recovery-widget .recovery-decision h4 { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; }
+payment-recovery-widget .recovery-decision h4 svg { color: #da9fbb; width: 15px; height: 15px; }
+payment-recovery-widget .recovery-decision p { color: #c4b9c9; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+payment-recovery-widget .recovery-checks { display: flex; flex-wrap: wrap; gap: 8px 13px; margin-top: 17px; }
+payment-recovery-widget .recovery-check { display: inline-flex; align-items: center; gap: 4px; color: #9bc9b3; font-size: 10px; }
+payment-recovery-widget .recovery-check svg { width: 12px; height: 12px; }
+payment-recovery-widget .recovery-check-warning { color: #dfbc8c; }
+payment-recovery-widget .recovery-checks-note { font-size: 10px; line-height: 1.5; color: var(--recovery-muted); margin: 9px 0 0; }
+payment-recovery-widget .recovery-message { margin-top: 23px; }
+payment-recovery-widget .recovery-message-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+payment-recovery-widget .recovery-message-destination { font-size: 10px; color: var(--recovery-muted); margin: 4px 0 12px; }
+payment-recovery-widget blockquote { margin: 0; padding: 18px; border: 1px solid #574151; border-radius: 2px 13px 13px; background: linear-gradient(135deg, #362331, #2a202c); font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; color: #f3e3ed; }
+payment-recovery-widget .recovery-retry-link { display: inline-flex; align-items: center; gap: 6px; color: #eeb0c9; font-size: 11px; margin: 12px 0 4px; text-decoration: none; text-underline-offset: 3px; }
+payment-recovery-widget .recovery-retry-link:hover { text-decoration: underline; }
+payment-recovery-widget .recovery-retry-link svg { width: 13px; height: 13px; }
+payment-recovery-widget .recovery-technical { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--recovery-border); color: var(--recovery-muted); }
+payment-recovery-widget .recovery-technical summary { cursor: pointer; font-size: 11px; min-height: 28px; }
+payment-recovery-widget .recovery-technical dl { display: grid; gap: 12px; font-size: 10px; margin: 14px 0 0; }
+payment-recovery-widget .recovery-technical dl > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; }
+payment-recovery-widget .recovery-technical dd { margin: 0; color: #cbbcd1; overflow-wrap: anywhere; font-family: ui-monospace, monospace; line-height: 1.6; }
+payment-recovery-widget .recovery-action { padding: 18px 22px; background: #201a26; border-top: 1px solid var(--recovery-border); display: flex; flex-direction: column; align-items: stretch; gap: 13px; }
+payment-recovery-widget .recovery-action > p { font-size: 11px; line-height: 1.65; color: var(--recovery-secondary); }
+payment-recovery-widget .recovery-action .recovery-button-primary { align-self: flex-end; }
+payment-recovery-widget .recovery-result { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; font-size: 12px; }
+payment-recovery-widget .recovery-result svg { width: 17px; height: 17px; }
+payment-recovery-widget .recovery-footnote { display: flex; gap: 8px; align-items: flex-start; color: var(--recovery-muted); font-size: 11px; line-height: 1.6; margin: 18px 0 4px; max-width: 850px; }
+payment-recovery-widget .recovery-footnote svg { width: 14px; height: 14px; margin-top: 2px; }
+payment-recovery-widget .recovery-list-empty, payment-recovery-widget .recovery-detail-placeholder { padding: 50px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: var(--recovery-muted); }
+payment-recovery-widget .recovery-detail-placeholder { min-height: 350px; }
+payment-recovery-widget .recovery-list-empty > svg, payment-recovery-widget .recovery-detail-placeholder > svg { width: 30px; height: 30px; color: #bd799e; margin-bottom: 6px; }
+payment-recovery-widget .recovery-list-empty strong, payment-recovery-widget .recovery-detail-placeholder h3 { font-size: 15px; font-weight: 550; color: #e1d3e5; }
+payment-recovery-widget .recovery-list-empty p, payment-recovery-widget .recovery-detail-placeholder p { max-width: 300px; font-size: 12px; line-height: 1.7; }
+payment-recovery-widget .recovery-skeleton { height: 108px; margin: 5px; border: 1px solid #3d3043; border-radius: 10px; background: linear-gradient(100deg, #211a28 20%, #302336 45%, #211a28 75%); background-size: 250% 100%; animation: recovery-loading 2s ease-in-out infinite; }
+payment-recovery-widget .recovery-notice { display: flex; align-items: center; gap: 14px; padding: 15px 18px; margin-bottom: 20px; border: 1px solid #796044; border-radius: 11px; background: #3a2d211f; color: #e5c296; font-size: 12px; line-height: 1.6; }
+payment-recovery-widget .recovery-notice > div { flex: 1; }
+payment-recovery-widget .recovery-notice .recovery-button { flex-shrink: 0; font-size: 11px; }
+payment-recovery-widget .recovery-progress { display: block; width: 100%; height: 4px; border: 0; accent-color: #ed99b8; border-radius: 10px; overflow: hidden; margin: -12px 0 20px; }
+payment-recovery-widget .recovery-back { display: none; }
+@keyframes recovery-loading { to { background-position: -250% 0; } }
+@container (max-width: 1000px) {
+  payment-recovery-widget .recovery-heading { align-items: flex-start; flex-direction: column; gap: 18px; }
+  payment-recovery-widget .recovery-heading-actions { width: 100%; justify-content: flex-end; }
+  payment-recovery-widget .recovery-case-top, payment-recovery-widget .recovery-detail-title { flex-wrap: wrap; gap: 6px; }
+  payment-recovery-widget .recovery-case-amount { margin-left: auto; }
+}
+@container (max-width: 800px) {
+  payment-recovery-widget .recovery-board { grid-template-columns: minmax(0, 1fr); }
+  payment-recovery-widget:not([data-detail]) .recovery-detail { display: none; }
+  payment-recovery-widget[data-detail] .recovery-queue { display: none; }
+  payment-recovery-widget .recovery-detail { position: static; scroll-margin-top: 90px; max-height: none; }
+  payment-recovery-widget .recovery-back { display: inline-flex; margin-bottom: 15px; padding-left: 0; }
+  payment-recovery-widget .recovery-case-list { max-height: none; }
+  payment-recovery-widget .recovery-detail-body { overflow: visible; }
+  payment-recovery-widget .recovery-case-top, payment-recovery-widget .recovery-detail-title { flex-wrap: nowrap; }
+  payment-recovery-widget .recovery-case-top strong { font-size: 14px; }
+  payment-recovery-widget .recovery-filter { min-height: 38px; font-size: 12px; }
+}
+@container (max-width: 520px) {
+  payment-recovery-widget .recovery-heading h2 { font-size: 28px; }
+  payment-recovery-widget .recovery-description { font-size: 13px; }
+  payment-recovery-widget .recovery-heading-actions { flex-direction: row-reverse; }
+  payment-recovery-widget .recovery-heading-actions .recovery-button-primary { flex: 1; }
+  payment-recovery-widget .recovery-heading-actions .recovery-button-quiet { padding-inline: 12px; }
+  payment-recovery-widget .recovery-scope { margin: 2px 0 0 14px; width: 100%; }
+  payment-recovery-widget .recovery-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  payment-recovery-widget .recovery-metric { padding: 14px; gap: 12px; }
+  payment-recovery-widget .recovery-metric-top { font-size: 11px; }
+  payment-recovery-widget .recovery-metric strong { font-size: 28px; }
+  payment-recovery-widget .recovery-summary-caption { margin-bottom: 18px; font-size: 10px; }
+  payment-recovery-widget .recovery-queue-header, payment-recovery-widget .recovery-detail-header { padding: 18px 16px; }
+  payment-recovery-widget .recovery-case-list { padding: 6px; }
+  payment-recovery-widget .recovery-case { padding: 15px 10px; gap: 12px; }
+  payment-recovery-widget .recovery-detail-title { flex-wrap: wrap; }
+  payment-recovery-widget .recovery-detail-title h3, payment-recovery-widget .recovery-detail-amount { font-size: 23px; }
+  payment-recovery-widget .recovery-detail-amount { margin-left: auto; }
+  payment-recovery-widget .recovery-facts { padding: 14px 16px; grid-template-columns: 1.2fr .8fr; }
+  payment-recovery-widget .recovery-facts > div:last-child { grid-column: 1/-1; display: flex; gap: 8px; align-items: baseline; }
+  payment-recovery-widget .recovery-detail-body { padding: 18px 16px; }
+  payment-recovery-widget .recovery-action { padding: 18px 16px; }
+  payment-recovery-widget .recovery-action .recovery-button-primary { width: 100%; }
+  payment-recovery-widget .recovery-notice { flex-wrap: wrap; padding: 14px; }
+  payment-recovery-widget .recovery-notice > svg { display: none; }
+  payment-recovery-widget .recovery-notice .recovery-button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  payment-recovery-widget *, payment-recovery-widget *::before, payment-recovery-widget *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+/* Local operator entry only; these selectors do not affect the host application. */
+body.recovery-operator { color-scheme: dark; color: #f5eff3; background: #141218; margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+.recovery-operator .workspace { max-width: 1280px; width: calc(100% - 64px); margin: 40px auto; }
+.recovery-operator .operator-brand { font-weight: 750; font-size: 21px; letter-spacing: -.04em; margin-bottom: 24px; }
+.recovery-operator .operator-brand span { color: #f08cae; }
+.recovery-operator .operator-connect { padding: 24px; border: 1px solid #443547; border-radius: 14px; background: #201923; margin: 20px 0 30px; }
+.recovery-operator .operator-connect h1 { font-size: 23px; letter-spacing: -.02em; margin: 0 0 8px; }
+.recovery-operator .operator-connect p { color: #bcaac3; margin: 0 0 18px; }
+.recovery-operator .connection-controls { display: flex; align-items: stretch; flex-wrap: wrap; gap: 10px; }
+.recovery-operator .operator-connect label { display: block; font-size: 12px; margin-bottom: 8px; }
+.recovery-operator .operator-connect input { min-height: 46px; min-width: 250px; padding: 10px 12px; color: #f5eff3; background: #141218; border: 1px solid #63516b; border-radius: 8px; font: inherit; }
+.recovery-operator .operator-connect button { min-height: 46px; padding: 10px 20px; font: inherit; color: #fff; background: #b82b5b; border: 1px solid #d44977; border-radius: 8px; cursor: pointer; }
+.recovery-operator :focus-visible { outline: 2px solid #ee99ba; outline-offset: 4px; }
+@media (max-width: 600px) {
+  .recovery-operator .workspace { width: calc(100% - 28px); margin: 24px auto; }
+  .recovery-operator .operator-connect { padding: 18px; }
+  .recovery-operator .operator-connect input, .recovery-operator .operator-connect button { width: 100%; min-width: 0; }
 }

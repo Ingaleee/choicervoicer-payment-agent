@@ -7,18 +7,16 @@
   <link rel="stylesheet" href="widget.css">
   <script type="module" src="operator-page.js"></script>
 </head>
-<body>
+<body class="recovery-operator">
   <main class="workspace">
-    <header>
-      <p class="brand">ChoicerVoicer</p>
-      <h1>Незавершённые покупки</h1>
-      <p>Проверка оплат, подготовка сообщений и передача подтверждённых обращений в CRM</p>
-    </header>
-    <form id="connection">
+    <div class="operator-brand">Choicer<span>Voicer</span></div>
+    <form id="connection" class="operator-connect">
+      <h1>Рабочее место платёжного агента</h1>
+      <p>Подключитесь ключом оператора, чтобы проверить незавершённые покупки</p>
       <label for="operator-key">Ключ оператора</label>
       <div class="connection-controls">
-        <input id="operator-key" type="password" autocomplete="off" required minlength="32">
-        <button type="submit">Подключить</button>
+        <input id="operator-key" type="password" autocomplete="off" required minlength="32" placeholder="Введите ключ подключения">
+        <button type="submit">Подключить агента</button>
       </div>
     </form>
     <payment-recovery-widget></payment-recovery-widget>
