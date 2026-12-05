@@ -60,7 +60,7 @@ The native backend is deployed as Worker version e9ed7206-60e7-4cec-93fd-f2a45bc
 
 The server scenario passed on 5 December 2026: MCP found the existing 1 RUB test payment, one model analysis through the agent SDK produced a draft, approval and dispatch reached Queued, and repeating the completed dispatch returned the same receipt. The isolated demo database contains exactly one receipt. No new payments were created and no message was delivered externally
 
-This establishes the test flow through the deployed model and SDK, not delivery to real recipients. Authenticated access through the product's Yandex Passport admin flow remains a separate unchecked boundary; this scenario used the protected agent API
+After the user signed in, the deployed product admin was also checked: session-based connection, payment discovery, the case and the same receipt remained available. Reloading preserved access, search and filter reset worked, and the 390-pixel layout had no horizontal overflow. Approval and dispatch were verified by the server scenario above, without repeating those commands from the UI. Delivery to real recipients remains outside this isolated demo
 
 The previous OpenRouter proxy received an upstream 403 and was replaced. The provider's reason for that refusal was not established; this deployment does not attribute it to geography
 
