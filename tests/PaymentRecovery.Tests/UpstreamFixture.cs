@@ -23,6 +23,7 @@ public sealed class UpstreamFixture : IAsyncDisposable
     public bool LoseCrmResponse { get; set; }
     public bool RepeatCursor { get; set; }
     public bool UnsafeModelDraft { get; set; }
+    public int ModelStatus { get; set; } = StatusCodes.Status200OK;
     public string ModelAction { get; set; } = "Contact";
     public Uri BaseUri { get; private set; } = null!;
 
@@ -187,6 +188,13 @@ public sealed class UpstreamFixture : IAsyncDisposable
     {
         using var reader = new StreamReader(context.Request.Body);
         ModelInputs.Add(await reader.ReadToEndAsync());
+        if (ModelStatus != StatusCodes.Status200OK)
+        {
+            context.Response.StatusCode = ModelStatus;
+            await context.Response.WriteAsJsonAsync(new { error = new { message = "Model fixture unavailable." } });
+            return;
+        }
+
         var decision = new
         {
             action = ModelAction,

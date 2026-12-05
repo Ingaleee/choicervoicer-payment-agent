@@ -236,6 +236,37 @@ public sealed class RecoveryFlowTests : IAsyncLifetime
         Assert.Empty(upstream.Messages);
     }
 
+    [Theory]
+    [InlineData(429)]
+    [InlineData(502)]
+    [InlineData(504)]
+    public async Task Model_gateway_failure_is_not_retried_and_case_can_be_resumed(int status)
+    {
+        upstream.AddOrder();
+        using var scan = await client.PostAsJsonAsync("/api/scan", new { since = DateTimeOffset.UtcNow.AddDays(-1) });
+        scan.EnsureSuccessStatusCode();
+        var saved = Assert.Single(await CasesAsync());
+        var casePath = "/api/cases/" + saved.GetProperty("id").GetGuid();
+        upstream.ModelStatus = status;
+
+        using var failed = await client.PostAsJsonAsync(casePath + "/analyze", new { });
+
+        Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
+        Assert.Single(upstream.ModelInputs);
+        Assert.Empty(upstream.Messages);
+        var afterFailure = Assert.Single(await CasesAsync());
+        Assert.Equal(saved.GetProperty("id").GetGuid(), afterFailure.GetProperty("id").GetGuid());
+        Assert.Equal("NeedsReview", afterFailure.GetProperty("state").GetString());
+        Assert.Equal(JsonValueKind.Null, afterFailure.GetProperty("message").ValueKind);
+
+        upstream.ModelStatus = 200;
+        using var resumed = await client.PostAsJsonAsync(casePath + "/analyze", new { });
+        resumed.EnsureSuccessStatusCode();
+        Assert.Equal("AwaitingApproval", (await resumed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("state").GetString());
+        Assert.Equal(2, upstream.ModelInputs.Count);
+        Assert.Empty(upstream.Messages);
+    }
+
     [Fact]
     public async Task Discovery_saves_the_batch_without_waiting_for_a_model_and_analysis_resumes_by_id()
     {

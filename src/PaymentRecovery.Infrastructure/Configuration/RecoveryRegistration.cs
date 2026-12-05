@@ -1,4 +1,5 @@
 using System.ClientModel;
+using System.ClientModel.Primitives;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,7 +47,11 @@ public static class RecoveryRegistration
             var settings = provider.GetRequiredService<RecoverySettings>();
             return new OpenAIClient(
                 new ApiKeyCredential(settings.ModelKey),
-                new OpenAIClientOptions { Endpoint = settings.ModelEndpoint! })
+                new OpenAIClientOptions
+                {
+                    Endpoint = settings.ModelEndpoint!,
+                    RetryPolicy = new ClientRetryPolicy(0)
+                })
                 .GetChatClient(settings.Model)
                 .AsIChatClient();
         });
