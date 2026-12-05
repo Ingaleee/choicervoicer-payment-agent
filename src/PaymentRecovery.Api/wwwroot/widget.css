@@ -207,6 +207,8 @@ body.recovery-operator { color-scheme: dark; color: #f5eff3; background: #141218
 .recovery-operator .operator-connect input { min-height: 46px; min-width: 250px; padding: 10px 12px; color: #f5eff3; background: #141218; border: 1px solid #63516b; border-radius: 8px; font: inherit; }
 .recovery-operator .operator-connect button { min-height: 46px; padding: 10px 20px; font: inherit; color: #fff; background: #b82b5b; border: 1px solid #d44977; border-radius: 8px; cursor: pointer; }
 .recovery-operator :focus-visible { outline: 2px solid #ee99ba; outline-offset: 4px; }
+.recovery-operator .operator-demo { padding: 16px 18px; margin-bottom: 24px; border: 1px solid #6a5039; border-radius: 12px; background: #34271e66; color: #e6c49d; }
+.recovery-operator .operator-demo p { margin: 6px 0 0; color: #c0ab94; font-size: 12px; line-height: 1.6; }
 @media (max-width: 600px) {
   .recovery-operator .workspace { width: calc(100% - 28px); margin: 24px auto; }
   .recovery-operator .operator-connect { padding: 18px; }

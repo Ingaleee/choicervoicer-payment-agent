@@ -38,6 +38,7 @@ app.UseStaticFiles();
 app.MapGet("/health", () => Results.Ok(new { status = "running" }));
 app.MapOpenApi();
 var api = app.MapGroup("/api");
+api.MapGet("/info", () => Results.Ok(new { demoMode = settings.DemoMode }));
 api.MapGet("/cases", async (IRecoveryCaseStore cases, CancellationToken ct, int offset = 0, int limit = 50) =>
 {
     if (offset < 0 || limit is < 1 or > 100)

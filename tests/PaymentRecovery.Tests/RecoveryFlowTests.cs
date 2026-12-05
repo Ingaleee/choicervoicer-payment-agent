@@ -201,9 +201,13 @@ public sealed class RecoveryFlowTests : IAsyncLifetime
     {
         using var anonymous = factory.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/cases")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/info")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/openapi/v1.json")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync("/health")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/cases?limit=101")).StatusCode);
+        var information = await client.GetFromJsonAsync<JsonElement>("/api/info");
+        Assert.False(information.GetProperty("demoMode").GetBoolean());
+        Assert.Single(information.EnumerateObject());
 
         var schema = await client.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
         var paths = schema.GetProperty("paths");

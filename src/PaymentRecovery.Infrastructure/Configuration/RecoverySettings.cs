@@ -3,6 +3,7 @@ namespace PaymentRecovery.Infrastructure.Configuration;
 public sealed class RecoverySettings
 {
     public string OperatorKey { get; init; } = "";
+    public bool DemoMode { get; init; }
     public string DatabasePath { get; init; } = ".data/recovery.db";
     public Uri McpEndpoint { get; init; } = new("https://mcp.yookassa.ru/hackathon");
     public string McpToken { get; init; } = "";

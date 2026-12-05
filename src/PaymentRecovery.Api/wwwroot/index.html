@@ -18,7 +18,12 @@
         <input id="operator-key" type="password" autocomplete="off" required minlength="32" placeholder="Введите ключ подключения">
         <button type="submit">Подключить агента</button>
       </div>
+      <p id="connection-note" role="status" hidden></p>
     </form>
+    <aside id="demo-note" class="operator-demo" hidden>
+      <strong>Тестовый магазин ЮKassa</strong>
+      <p>Хакатонное демо с вымышленным заказом. Боевые покупки и получатели не используются, сообщения людям не отправляются</p>
+    </aside>
     <payment-recovery-widget></payment-recovery-widget>
   </main>
 </body>
