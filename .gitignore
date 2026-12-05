@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+.probe/
+.data/
+*.db*
+appsettings.Local.json
+.env

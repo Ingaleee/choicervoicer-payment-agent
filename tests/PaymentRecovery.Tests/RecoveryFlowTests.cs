@@ -1,0 +1,227 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace PaymentRecovery.Tests;
+
+public sealed class RecoveryFlowTests : IAsyncLifetime
+{
+    private readonly UpstreamFixture upstream = new();
+    private readonly string database = Path.Combine(Path.GetTempPath(), "payment-recovery-" + Guid.NewGuid() + ".db");
+    private RecoveryApiFactory factory = null!;
+    private HttpClient client = null!;
+
+    public async Task InitializeAsync()
+    {
+        await upstream.StartAsync();
+        factory = new RecoveryApiFactory(upstream.BaseUri, database);
+        client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", RecoveryApiFactory.OperatorKey);
+    }
+
+    public async Task DisposeAsync()
+    {
+        client.Dispose();
+        await factory.DisposeAsync();
+        await upstream.DisposeAsync();
+        SqliteConnection.ClearAllPools();
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            File.Delete(database + suffix);
+        }
+    }
+
+    [Fact]
+    public async Task Full_path_uses_mcp_model_and_sqlite_then_queues_once_in_crm()
+    {
+        upstream.AddOrder(product: "Личные игры");
+        upstream.AddOrder("payment-2", "Другой продукт");
+        var scan = await ScanAsync();
+        scan.EnsureSuccessStatusCode();
+        Assert.Equal(2, (await scan.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("created").GetInt32());
+
+        var cases = await CasesAsync();
+        Assert.Equal(2, cases.Length);
+        Assert.All(cases, row => Assert.Equal("AwaitingApproval", row.GetProperty("state").GetString()));
+        Assert.Contains("get_payments_list", upstream.ToolCalls);
+        Assert.Contains("get_payment", upstream.ToolCalls);
+        Assert.Equal(2, upstream.ModelInputs.Count);
+        Assert.All(upstream.ModelInputs, body => Assert.DoesNotContain("customer-payment", body));
+
+        var row = cases.Single(item => item.GetProperty("payment").GetProperty("id").GetString() == "payment-1");
+        var id = row.GetProperty("id").GetGuid();
+        var version = row.GetProperty("version").GetInt32();
+        var approved = await PostRevisionAsync(id, "approve", version);
+        approved.EnsureSuccessStatusCode();
+        var approvedCase = await approved.Content.ReadFromJsonAsync<JsonElement>();
+        var approvedVersion = approvedCase.GetProperty("version").GetInt32();
+
+        var queued = await PostRevisionAsync(id, "dispatch", approvedVersion);
+        queued.EnsureSuccessStatusCode();
+        var repeated = await PostRevisionAsync(id, "dispatch", approvedVersion);
+        repeated.EnsureSuccessStatusCode();
+        var message = Assert.Single(upstream.Messages).Value;
+        Assert.Equal(id, message.OperationId);
+        Assert.Equal("order-payment-1", message.OrderId);
+        Assert.Equal("payment-1", message.PaymentId);
+        Assert.Equal("customer-payment-1", message.CustomerId);
+        Assert.Equal("telegram", message.Channel);
+        Assert.Equal("Здравствуйте! Хотите вернуться к покупке или нужна помощь?", message.Text);
+        Assert.Equal(new Uri("https://app.choicervoicer.ru/pricing"), message.RetryUrl);
+
+        await ScanAsync();
+        Assert.Equal(2, (await CasesAsync()).Length);
+        Assert.Equal(2, upstream.ModelInputs.Count);
+
+        await using var connection = new SqliteConnection("Data Source=" + database);
+        await connection.OpenAsync();
+        await using var audit = connection.CreateCommand();
+        audit.CommandText = "SELECT count(*) FROM recovery_events WHERE case_id=$id";
+        audit.Parameters.AddWithValue("$id", id.ToString());
+        Assert.Equal(5L, await audit.ExecuteScalarAsync());
+    }
+
+    [Fact]
+    public async Task Payment_completed_after_approval_is_suppressed_before_crm()
+    {
+        var row = await DraftAsync();
+        var id = row.GetProperty("id").GetGuid();
+        var approved = await PostRevisionAsync(id, "approve", row.GetProperty("version").GetInt32());
+        var version = (await approved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32();
+        upstream.Payments["payment-1"] = upstream.Payments["payment-1"] with { Status = "succeeded" };
+
+        var response = await PostRevisionAsync(id, "dispatch", version);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Suppressed", result.GetProperty("state").GetString());
+        Assert.Equal("already_paid", result.GetProperty("reason").GetString());
+        Assert.Empty(upstream.Messages);
+    }
+
+    [Fact]
+    public async Task Lost_crm_response_is_reconciled_without_repeating_the_write()
+    {
+        var row = await DraftAsync();
+        var id = row.GetProperty("id").GetGuid();
+        var approved = await PostRevisionAsync(id, "approve", row.GetProperty("version").GetInt32());
+        var version = (await approved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32();
+        upstream.LoseCrmResponse = true;
+
+        var response = await PostRevisionAsync(id, "dispatch", version);
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        var current = await client.GetFromJsonAsync<JsonElement>("/api/cases/" + id);
+        Assert.Equal("DeliveryUnknown", current.GetProperty("state").GetString());
+        await PostRevisionAsync(id, "dispatch", version);
+        Assert.Single(upstream.Messages);
+
+        var reconciled = await client.PostAsync("/api/cases/" + id + "/reconcile", null);
+        reconciled.EnsureSuccessStatusCode();
+        Assert.Equal("Queued", (await reconciled.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("state").GetString());
+        Assert.Single(upstream.Messages);
+    }
+
+    [Fact]
+    public async Task Concurrent_dispatches_have_one_winner_and_stale_approval_is_rejected()
+    {
+        var row = await DraftAsync();
+        var id = row.GetProperty("id").GetGuid();
+        var version = row.GetProperty("version").GetInt32();
+        var approved = await PostRevisionAsync(id, "approve", version);
+        var stale = await PostRevisionAsync(id, "approve", version);
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var approvedVersion = (await approved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32();
+
+        var responses = await Task.WhenAll(
+            PostRevisionAsync(id, "dispatch", approvedVersion),
+            PostRevisionAsync(id, "dispatch", approvedVersion));
+        Assert.Contains(responses, response => response.IsSuccessStatusCode);
+        Assert.All(responses, response => Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
+        Assert.Single(upstream.Messages);
+    }
+
+    [Fact]
+    public async Task Changed_customer_or_contact_permission_invalidates_approval()
+    {
+        var row = await DraftAsync();
+        var id = row.GetProperty("id").GetGuid();
+        var approved = await PostRevisionAsync(id, "approve", row.GetProperty("version").GetInt32());
+        upstream.Orders["payment-1"] = upstream.Orders["payment-1"] with { CanContact = false };
+
+        var version = (await approved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt32();
+        var result = await PostRevisionAsync(id, "dispatch", version);
+        result.EnsureSuccessStatusCode();
+        Assert.Equal("contact_unavailable", (await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("reason").GetString());
+        Assert.Empty(upstream.Messages);
+    }
+
+    [Fact]
+    public async Task Untrusted_model_draft_and_invalid_cursor_never_queue_messages()
+    {
+        upstream.AddOrder();
+        upstream.UnsafeModelDraft = true;
+        var response = await ScanAsync();
+        Assert.False(response.IsSuccessStatusCode);
+        Assert.Empty(upstream.Messages);
+        Assert.Equal("NeedsReview", (await CasesAsync())[0].GetProperty("state").GetString());
+
+        upstream.RepeatCursor = true;
+        response = await ScanAsync();
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Empty(upstream.Messages);
+    }
+
+    [Fact]
+    public async Task Http_contract_is_protected_and_published()
+    {
+        using var anonymous = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/cases")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/openapi/v1.json")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync("/health")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/cases?limit=101")).StatusCode);
+
+        var schema = await client.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
+        var paths = schema.GetProperty("paths");
+        Assert.Equal("bearer", schema.GetProperty("components").GetProperty("securitySchemes").GetProperty("Operator").GetProperty("scheme").GetString());
+        Assert.True(paths.GetProperty("/api/cases").GetProperty("get").TryGetProperty("security", out _));
+        foreach (var path in new[] { "/api/scan", "/api/cases", "/api/cases/{id}/approve", "/api/cases/{id}/reconcile" })
+        {
+            Assert.True(paths.TryGetProperty(path, out _), path);
+        }
+    }
+
+    [Theory]
+    [InlineData("Wait")]
+    [InlineData("Review")]
+    public async Task Model_can_decline_contact_and_operator_cannot_approve_it(string action)
+    {
+        upstream.ModelAction = action;
+        var row = await DraftAsync();
+        var id = row.GetProperty("id").GetGuid();
+
+        Assert.Equal("NeedsReview", row.GetProperty("state").GetString());
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("message").ValueKind);
+        var approval = await PostRevisionAsync(id, "approve", row.GetProperty("version").GetInt32());
+
+        Assert.Equal(HttpStatusCode.Conflict, approval.StatusCode);
+        Assert.Empty(upstream.Messages);
+    }
+
+    private Task<HttpResponseMessage> ScanAsync() =>
+        client.PostAsJsonAsync("/api/scan", new { since = DateTimeOffset.UtcNow.AddDays(-1) });
+
+    private async Task<JsonElement[]> CasesAsync() =>
+        await client.GetFromJsonAsync<JsonElement[]>("/api/cases") ?? [];
+
+    private async Task<JsonElement> DraftAsync()
+    {
+        upstream.AddOrder();
+        (await ScanAsync()).EnsureSuccessStatusCode();
+        return (await CasesAsync()).Single();
+    }
+
+    private Task<HttpResponseMessage> PostRevisionAsync(Guid id, string action, int version) =>
+        client.PostAsJsonAsync($"/api/cases/{id}/{action}", new { version });
+}

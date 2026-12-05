@@ -1,0 +1,34 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.5 system-ui, sans-serif;
+  background: #121318;
+  color: #f0f0f5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.workspace { width: min(1100px, calc(100% - 40px)); margin: 40px auto; }
+.brand { color: #fc7b9e; font-weight: 750; }
+h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.15; }
+header > p:last-child { color: #b9bdca; }
+form { margin-block: 28px; }
+label { display: block; margin-bottom: 8px; }
+.connection-controls { display: flex; gap: 12px; flex-wrap: wrap; }
+input, button, a { font: inherit; }
+input { background: #20232d; color: inherit; border: 1px solid #656d81; border-radius: 8px; padding: 10px; min-height: 44px; }
+button { background: #f4b6c7; color: #24121b; border: 0; border-radius: 8px; padding: 10px 16px; min-height: 44px; cursor: pointer; font-weight: 650; }
+button:disabled { opacity: .5; cursor: wait; }
+:focus-visible { outline: 3px solid #98b9ff; outline-offset: 3px; }
+.toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-block: 20px; }
+.notice { color: #b9bdca; }
+.case-list { display: grid; gap: 14px; }
+.case-card { border: 1px solid #3e4354; background: #1c1f28; border-radius: 12px; padding: 20px; }
+.case-card h2 { font-size: 1.2rem; margin: 0 0 8px; }
+.case-card p { margin: 6px 0; overflow-wrap: anywhere; }
+.case-card blockquote { border-left: 3px solid #fc7b9e; margin: 16px 0; padding-left: 14px; white-space: pre-wrap; }
+.case-card .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.state { color: #f4b6c7; }
+@media (max-width: 500px) {
+  .workspace { width: calc(100% - 28px); margin-block: 24px; }
+  .connection-controls input { width: 100%; }
+  .case-card { padding: 14px; }
+}

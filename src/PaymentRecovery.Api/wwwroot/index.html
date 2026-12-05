@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Платёжный агент ChoicerVoicer</title>
+  <link rel="stylesheet" href="widget.css">
+  <script type="module" src="operator-page.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header>
+      <p class="brand">ChoicerVoicer</p>
+      <h1>Незавершённые покупки</h1>
+      <p>Проверка оплат, подготовка сообщений и передача подтверждённых обращений в CRM</p>
+    </header>
+    <form id="connection">
+      <label for="operator-key">Ключ оператора</label>
+      <div class="connection-controls">
+        <input id="operator-key" type="password" autocomplete="off" required minlength="32">
+        <button type="submit">Подключить</button>
+      </div>
+    </form>
+    <payment-recovery-widget></payment-recovery-widget>
+  </main>
+</body>
+</html>
