@@ -18,6 +18,7 @@ public sealed class UpstreamFixture : IAsyncDisposable
     public ConcurrentDictionary<string, CustomerOrder> Orders { get; } = new();
     public ConcurrentDictionary<Guid, CrmMessage> Messages { get; } = new();
     public ConcurrentBag<string> ToolCalls { get; } = [];
+    public ConcurrentBag<string> PaymentListFilters { get; } = [];
     public ConcurrentBag<string> ModelInputs { get; } = [];
     public bool LoseCrmResponse { get; set; }
     public bool RepeatCursor { get; set; }
@@ -112,11 +113,11 @@ public sealed class UpstreamFixture : IAsyncDisposable
         {
             result = new
             {
-                tools = new[] { "get_payment", "get_payments_list" }.Select(name => new
+                tools = new[] { "get_payment", "get_payments" }.Select(name => new
                 {
                     name,
                     description = "Local contract fixture",
-                    inputSchema = new { type = "object", properties = new { }, additionalProperties = true }
+                    inputSchema = ToolSchema(name)
                 })
             };
         }
@@ -131,15 +132,41 @@ public sealed class UpstreamFixture : IAsyncDisposable
             {
                 payload = PaymentJson(Payments[arguments.GetProperty("id").GetString()!]);
             }
-            else
+            else if (tool == "get_payments")
             {
+                var createdSince = arguments.GetProperty("created_at_gte").GetString()!;
+                if (!DateTimeOffset.TryParseExact(
+                    createdSince,
+                    "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal,
+                    out _))
+                {
+                    throw new InvalidOperationException("The hackathon MCP accepts UTC timestamps with millisecond precision.");
+                }
+
+                PaymentListFilters.Add(createdSince);
+                if (arguments.TryGetProperty("next_cursor", out _))
+                {
+                    throw new InvalidOperationException("The MCP request uses cursor, not the response field next_cursor.");
+                }
+
                 var remaining = Payments.Values.OrderBy(payment => payment.Id).ToArray();
-                var isNext = arguments.TryGetProperty("next_cursor", out _);
+                var isNext = arguments.TryGetProperty("cursor", out var cursor);
+                if (isNext && cursor.GetString() != "page-2")
+                {
+                    throw new InvalidOperationException("The fixture received an unknown cursor.");
+                }
+
                 payload = new
                 {
                     items = (isNext ? remaining.Skip(1) : remaining.Take(1)).Select(PaymentJson).ToArray(),
                     next_cursor = RepeatCursor || (!isNext && remaining.Length > 1) ? "page-2" : null
                 };
+            }
+            else
+            {
+                throw new InvalidOperationException("Unsupported fixture tool: " + tool);
             }
 
             result = new
@@ -187,4 +214,29 @@ public sealed class UpstreamFixture : IAsyncDisposable
         amount = new { value = payment.Amount.ToString("0.00", CultureInfo.InvariantCulture), currency = payment.Currency },
         created_at = payment.CreatedAt
     };
+
+    private static JsonElement ToolSchema(string name)
+    {
+        var schema = name == "get_payment"
+            ? """
+              {
+                "type": "object",
+                "properties": { "id": { "type": "string" } },
+                "required": ["id"]
+              }
+              """
+            : """
+              {
+                "type": "object",
+                "properties": {
+                  "created_at_gte": { "type": "string", "format": "date-time" },
+                  "cursor": { "type": "string" },
+                  "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+                }
+              }
+              """;
+
+        using var document = JsonDocument.Parse(schema);
+        return document.RootElement.Clone();
+    }
 }

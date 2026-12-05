@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using PaymentRecovery.Application.Ports;
 using Xunit;
 
 namespace PaymentRecovery.Tests;
@@ -46,7 +48,7 @@ public sealed class RecoveryFlowTests : IAsyncLifetime
         var cases = await CasesAsync();
         Assert.Equal(2, cases.Length);
         Assert.All(cases, row => Assert.Equal("AwaitingApproval", row.GetProperty("state").GetString()));
-        Assert.Contains("get_payments_list", upstream.ToolCalls);
+        Assert.Equal(2, upstream.ToolCalls.Count(tool => tool == "get_payments"));
         Assert.Contains("get_payment", upstream.ToolCalls);
         Assert.Equal(2, upstream.ModelInputs.Count);
         Assert.All(upstream.ModelInputs, body => Assert.DoesNotContain("customer-payment", body));
@@ -99,6 +101,18 @@ public sealed class RecoveryFlowTests : IAsyncLifetime
         Assert.Equal("Suppressed", result.GetProperty("state").GetString());
         Assert.Equal("already_paid", result.GetProperty("reason").GetString());
         Assert.Empty(upstream.Messages);
+    }
+
+    [Fact]
+    public async Task Payment_list_uses_UTC_milliseconds_for_a_non_UTC_filter()
+    {
+        var reader = factory.Services.GetRequiredService<IPaymentReader>();
+        var since = new DateTimeOffset(2026, 12, 5, 12, 34, 56, TimeSpan.FromHours(3)).AddTicks(1234567);
+
+        var payments = await reader.ListAsync(since, CancellationToken.None);
+
+        Assert.Empty(payments);
+        Assert.Equal("2026-12-05T09:34:56.123Z", Assert.Single(upstream.PaymentListFilters));
     }
 
     [Fact]

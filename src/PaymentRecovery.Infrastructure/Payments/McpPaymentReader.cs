@@ -14,9 +14,9 @@ public sealed class McpPaymentReader(McpClient client) : IPaymentReader
         var tools = await client.ListToolsAsync(cancellationToken: cancellationToken);
         var names = tools.Select(tool => tool.Name).ToHashSet(StringComparer.Ordinal);
 
-        if (!names.Contains("get_payment") || !names.Contains("get_payments_list"))
+        if (!names.Contains("get_payment") || !names.Contains("get_payments"))
         {
-            throw new InvalidOperationException("The connected shop must expose get_payment and get_payments_list.");
+            throw new InvalidOperationException("The connected shop must expose get_payment and get_payments.");
         }
     }
 
@@ -30,16 +30,16 @@ public sealed class McpPaymentReader(McpClient client) : IPaymentReader
         {
             var arguments = new Dictionary<string, object?>
             {
-                ["created_at_gte"] = since.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+                ["created_at_gte"] = since.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture),
                 ["limit"] = 100
             };
 
             if (cursor is not null)
             {
-                arguments["next_cursor"] = cursor;
+                arguments["cursor"] = cursor;
             }
 
-            var response = await CallAsync("get_payments_list", arguments, cancellationToken);
+            var response = await CallAsync("get_payments", arguments, cancellationToken);
             foreach (var item in response.GetProperty("items").EnumerateArray())
             {
                 var payment = Parse(item);
